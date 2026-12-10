@@ -1,0 +1,173 @@
+name: SM-759 exact candidate browser qualification
+on:
+  push:
+    branches: [test/sm-759-browser-qualification]
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Interactive browser acceptance at PR 33 head
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: e234dae3fe6d0d791f2cd6d1d14a091192256762
+          persist-credentials: false
+      - name: Test exact candidate locally (no deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e234dae3fe6d0d791f2cd6d1d14a091192256762
+          git log -1 --format='Exact site source %H'
+          node --version
+          google-chrome --version
+          mkdir -p "$RUNNER_TEMP/pokelet-qualification" "$RUNNER_TEMP/pokelet-qualification-www"
+          npm install --prefix "$RUNNER_TEMP/pokelet-qualification" --no-save --ignore-scripts --package-lock=false --no-audit --no-fund playwright-core@1.56.1
+          ln -s "$GITHUB_WORKSPACE/docs/site" "$RUNNER_TEMP/pokelet-qualification-www/pokelet"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/pokelet-qualification-www" > "$RUNNER_TEMP/pokelet-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true; cat "$RUNNER_TEMP/pokelet-http.log"' EXIT
+          for attempt in {1..20}; do curl --fail --silent http://127.0.0.1:8765/pokelet/ > /dev/null && break; sleep 0.2; done
+          curl --fail --silent http://127.0.0.1:8765/pokelet/ > /dev/null
+          cat > "$RUNNER_TEMP/pokelet-qualification/browser.cjs" <<'POKELET_BROWSER_ACCEPTANCE'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const base = 'http://127.0.0.1:8765/pokelet/';
+          const releases = 'https://github.com/smcnab1/pokelet/releases';
+          const candidateTag = 'v1.4.0';
+          const fixtureDMG = releases + '/download/' + candidateTag + '/Pokelet-fixture.dmg';
+          const fixture = [
+            {id: 2, draft:false, prerelease:true, published_at:'2026-12-02T00:00:00Z',tag_name:'v1.5.0-beta',html_url:releases+'/tag/v1.5.0-beta',assets:[{name:'Pokelet-beta-fixture.dmg',state:'uploaded',size:100,browser_download_url:releases+'/download/v1.5.0-beta/Pokelet-beta-fixture.dmg'}]},
+            {id:1,draft:false,prerelease:false,published_at:'2026-12-01T00:00:00Z',tag_name:candidateTag,html_url:releases+'/tag/'+candidateTag,assets:[{name:'Pokelet-fixture.dmg',state:'uploaded',size:100,browser_download_url:fixtureDMG}]}
+          ];
+          async function setup(browser, options, fail=false) {
+            const ctx = await browser.newContext(options);
+            const page=await ctx.newPage();
+            const faults=[];
+            page.on('pageerror',e=>faults.push('pageerror: '+e.message));
+            page.on('requestfailed',r=>{if(r.url().startsWith(base))faults.push('failed '+r.url()+' '+r.failure()?.errorText);});
+            page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)faults.push('HTTP '+r.status()+' '+r.url());});
+            let apiRequests=0;
+            await page.route('https://api.github.com/repos/smcnab1/pokelet/releases**', async route=>{
+              apiRequests++;
+              await route.fulfill({status:fail?503:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify(fail?{message:'temporary outage'}:fixture)});
+            });
+            return {ctx,page,faults,apiCount:()=>apiRequests};
+          }
+          async function load(page,route='') {
+            const response=await page.goto(base+route,{waitUntil:'load'});
+            assert.equal(response.status(),200,route);
+            assert.equal(await page.locator('h1').count(),1,route);
+            await page.evaluate(()=>document.fonts.ready);
+            const horizontal=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
+            assert.ok(horizontal.scroll<=horizontal.width+1, 'horizontal overflow '+route+' '+JSON.stringify(horizontal));
+          }
+          async function assertAssets(page) {
+            await page.locator('img').evaluateAll(async images=>{for(const img of images){if(img.loading==='lazy')img.loading='eager';await img.decode();}});
+            assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||i.naturalWidth===0).length),0,'broken image');
+          }
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true});
+            console.log('Chrome '+browser.version());
+            try{
+              const {ctx,page,faults,apiCount}=await setup(browser,{viewport:{width:1440,height:900},colorScheme:'light'});
+              await load(page);
+              assert.equal(await page.title(),'Free Animated Cursor for Mac | Pokelet');
+              await page.keyboard.press('Tab');
+              assert.equal(await page.evaluate(()=>document.activeElement.className),'skip-link');
+              await page.keyboard.press('Enter');
+              assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+              await page.waitForFunction(expected=>[...document.querySelectorAll('[data-download]')].every(a=>a.href===expected),fixtureDMG);
+              assert.ok(apiCount()>0,'release API fixture exercised');
+              assert.equal(await page.locator('.actions [data-download]').innerText(),'Download Pokelet');
+              assert.equal(await page.locator('.actions [data-download]').getAttribute('href'),fixtureDMG);
+              assert.equal(await page.locator('[data-release-notes]').first().getAttribute('href'),releases+'/tag/'+candidateTag);
+              console.log('PASS desktop keyboard skip link and stable DMG conversion, newer beta excluded');
+              const cat=page.getByRole('button',{name:'Try Cat Paw'});
+              await cat.click();
+              assert.equal(await cat.getAttribute('aria-pressed'),'true');
+              const opener=page.locator('.hero-picker');
+              await opener.click();
+              await page.waitForFunction(()=>document.querySelector('details.cursor-picker').open);
+              assert.equal(await page.locator('input[name="character"][value="catPaw"]').isChecked(),true);
+              await page.locator('#palette').selectOption('black');
+              assert.ok((await cat.locator('img').getAttribute('src')).includes('catPaw-black.webp'));
+              await page.getByRole('button',{name:'Use normal cursor'}).click();
+              assert.equal(await page.getByRole('button',{name:'Use normal cursor'}).getAttribute('aria-pressed'),'true');
+              assert.equal(await cat.getAttribute('aria-pressed'),'false');
+              await page.keyboard.press('Escape');
+              await page.waitForFunction(()=>!document.querySelector('details.cursor-picker').open);
+              assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY');
+              await assertAssets(page);
+              console.log('PASS desktop character selection, colour, native reset, Escape focus and image decoding');
+              for(const route of ['animated-cursors-for-mac/','presentation-pointer-for-mac/']){
+                await load(page,route);
+                await assertAssets(page);
+                const cta=page.getByRole('link',{name:'Download and install Pokelet'});
+                assert.equal(await cta.count(),1);
+                await cta.click();
+                await page.waitForURL(base+'#install');
+                assert.equal(await page.locator('#install').count(),1);
+                console.log('PASS desktop guide installation CTA '+route);
+              }
+              await load(page,'privacy/');await assertAssets(page);
+              assert.deepEqual(faults,[],'desktop page/resource faults');
+              await ctx.close();
+          
+              const mobile=await setup(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,colorScheme:'dark'});
+              await load(mobile.page);
+              const menu=mobile.page.locator('.menu-toggle');
+              assert.equal(await menu.isVisible(),true);
+              assert.equal(await menu.getAttribute('aria-expanded'),'false');
+              await menu.tap();
+              assert.equal(await menu.getAttribute('aria-expanded'),'true');
+              await mobile.page.locator('#primary-nav').getByRole('link',{name:'Installation'}).tap();
+              assert.equal(await menu.getAttribute('aria-expanded'),'false');
+              assert.equal(await mobile.page.evaluate(()=>document.activeElement.id),'install');
+              await mobile.page.waitForURL(base+'#install');
+              await mobile.page.locator('.hero-picker').tap();
+              await mobile.page.waitForFunction(()=>document.querySelector('details.cursor-picker').open);
+              await mobile.page.locator('label.character-choice').filter({hasText:'Comic Arrow'}).tap();
+              assert.equal(await mobile.page.getByRole('button',{name:'Try Comic Arrow'}).getAttribute('aria-pressed'),'true');
+              await mobile.page.keyboard.press('Escape');
+              assert.equal(await mobile.page.locator('details.cursor-picker').evaluate(d=>d.open),false);
+              await assertAssets(mobile.page);
+              console.log('PASS mobile dark menu, touch navigation, focus and touch character demo');
+              for(const route of ['animated-cursors-for-mac/','presentation-pointer-for-mac/','privacy/']){
+                await load(mobile.page,route);
+                await assertAssets(mobile.page);
+                if(route!=='privacy/'){
+                  await mobile.page.getByRole('link',{name:'Download and install Pokelet'}).tap();
+                  await mobile.page.waitForURL(base+'#install');
+                }
+                console.log('PASS mobile layout, assets and guide path '+route);
+              }
+              assert.deepEqual(mobile.faults,[],'mobile page/resource faults');
+              await mobile.ctx.close();
+          
+              const fallback=await setup(browser,{viewport:{width:1280,height:720}},true);
+              await load(fallback.page);
+              await fallback.page.waitForFunction(()=>document.querySelector('.menu-toggle').hidden===false);
+              for(let n=0;n<100&&fallback.apiCount()===0;n++) await new Promise(r=>setTimeout(r,50));
+              assert.ok(fallback.apiCount()>0,'failure fixture invoked');
+              await fallback.page.waitForFunction(()=>[...document.querySelectorAll('[data-download]')].every(a=>a.href==='https://github.com/smcnab1/pokelet/releases'));
+              assert.equal(await fallback.page.locator('.actions [data-download]').innerText(),'View Mac downloads');
+              assert.equal(await fallback.page.locator('.download-panel [data-download]').innerText(),'View downloads');
+              assert.deepEqual(fallback.faults,[],'fallback page/resource faults');
+              console.log('PASS release API failure preserves reachable release listing and descriptive fallback CTAs');
+              await fallback.ctx.close();
+          
+              const noJS=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false});
+              const n=await noJS.newPage();
+              await load(n);
+              assert.equal(await n.locator('.actions [data-download]').getAttribute('href'),releases);
+              assert.equal(await n.locator('.actions [data-download]').innerText(),'View Mac downloads');
+              assert.equal(await n.locator('#primary-nav').isVisible(),true);
+              await noJS.close();
+              console.log('PASS mobile no-JavaScript fallback');
+              console.log('ALL CANDIDATE BROWSER ACCEPTANCE CHECKS PASSED');
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          POKELET_BROWSER_ACCEPTANCE
+          node "$RUNNER_TEMP/pokelet-qualification/browser.cjs"
