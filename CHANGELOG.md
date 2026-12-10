@@ -4,6 +4,10 @@ This file records release changes. Published notes, downloads and verification d
 
 ## Unreleased
 
+### Changed
+
+- The website makes animated cursor options, installation verification and download links clearer, including at the end of both setup guides.
+
 ## [v1.4.0] - 2026-11-26
 
 Build: 8
