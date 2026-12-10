@@ -50,7 +50,7 @@ The current result is cached for five minutes in the browser tab. An open page r
 
 ## Google Search Console
 
-Complete these steps after the website changes have been approved and published. The [sitemap](site/sitemap.xml) lists public pages at their canonical URLs. Keep the sitemap, canonical tags and internal links in sync when changing a page path.
+Complete these steps after the website changes have been approved and published. The [XML sitemap](site/sitemap.xml) and [UTF-8 text sitemap](site/sitemap.txt) list the same canonical URLs. Keep both files, canonical tags and internal links in sync when changing a page path. The documentation tests check sitemap parity.
 
 ### Verify the URL-prefix property
 
@@ -61,18 +61,31 @@ Complete these steps after the website changes have been approved and published.
 
 [Google’s ownership verification guide](https://support.google.com/webmasters/answer/9008080)
 
-### Submit the sitemap and request indexing
+### Verify publication and compare sitemap processing
 
-1. Open [the live sitemap](https://smcnab1.github.io/pokelet/sitemap.xml) in a private window. Confirm it loads and lists the canonical HTTPS URLs below.
-2. In the verified property, open **Sitemaps**. Under **Add a new sitemap**, enter `sitemap.xml` after the displayed property prefix, then click **Submit**. If the field has no prefix, enter `https://smcnab1.github.io/pokelet/sitemap.xml`. Check **Submitted sitemaps** for **Success** after processing.
-3. In **URL Inspection**, paste each full URL below. Click **Test live URL**. Check that the page can be fetched and indexing is allowed, then click **Request indexing**. If the live test reports a blocking issue, correct it and repeat the test before requesting indexing.
+1. After the approved Pages deploy succeeds, check out the deployed commit. GET both HTTPS sitemap URLs without following redirects and compare the response bodies with that commit:
+
+   ```sh
+   (
+     set -o pipefail
+     for ext in xml txt; do
+       printf '%s\n' "sitemap.$ext"
+       curl --fail --silent --show-error --max-time 30 \
+         --write-out '%{stderr}HTTP %{http_code}; type=%{content_type}; redirect=%{redirect_url}\n' \
+         "https://smcnab1.github.io/pokelet/sitemap.$ext" \
+         | cmp - "docs/site/sitemap.$ext" || exit 1
+     done
+   )
+   ```
+
+   Require a byte match, direct HTTP 200 and no redirect for both. Expect `application/xml` (or `text/xml`) for XML and `text/plain` for text, with an optional charset. Do not submit if delivery checks fail.
+2. In the verified property, open **Sitemaps**. Leave the existing XML entry in place. Under **Add a new sitemap**, enter `sitemap.txt` after the property prefix (or the [full text sitemap URL](https://smcnab1.github.io/pokelet/sitemap.txt) if there is no prefix) and submit once. If it is already listed, do not resubmit. After processing, compare the two entries' type, status, last read and discovered page count. The text sitemap passes when it reports **Success** and **4 discovered pages**.
+3. Separately, use **URL Inspection** to check the indexed status of each page below. Record the indexing verdict, any reported reason and the Google-selected canonical. A live URL test checks fetchability, not whether a page is indexed.
 
    - `https://smcnab1.github.io/pokelet/`
    - `https://smcnab1.github.io/pokelet/animated-cursors-for-mac/`
    - `https://smcnab1.github.io/pokelet/presentation-pointer-for-mac/`
    - `https://smcnab1.github.io/pokelet/privacy/`
-
-4. Revisit **URL Inspection** after Google processes the requests. Check **Page indexing** and compare the Google-selected canonical with the expected URL. Sitemap submission and indexing requests help discovery. Google decides when and whether to index each page.
 
 [Sitemaps report guide](https://support.google.com/webmasters/answer/7451001) · [URL Inspection guide](https://support.google.com/webmasters/answer/9012289)
 
