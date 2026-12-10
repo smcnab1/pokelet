@@ -56,7 +56,7 @@ jobs:
             return {ctx,page,faults,apiCount:()=>apiRequests};
           }
           async function load(page,route='') {
-            const response=await page.goto(base+route,{waitUntil:'load'});
+            const response=await page.goto(base+route,{waitUntil:'networkidle'});
             assert.equal(response.status(),200,route);
             assert.equal(await page.locator('h1').count(),1,route);
             await page.evaluate(()=>document.fonts.ready);
@@ -66,6 +66,7 @@ jobs:
           async function assertAssets(page) {
             await page.locator('img').evaluateAll(async images=>{for(const img of images){if(img.loading==='lazy')img.loading='eager';await img.decode();}});
             assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||i.naturalWidth===0).length),0,'broken image');
+            await page.waitForLoadState('networkidle');
           }
           (async()=>{
             const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -107,7 +108,7 @@ jobs:
                 const cta=page.getByRole('link',{name:'Download and install Pokelet'});
                 assert.equal(await cta.count(),1);
                 await cta.click();
-                await page.waitForURL(base+'#install');
+                await page.waitForURL(base+'#install',{waitUntil:'networkidle'});
                 assert.equal(await page.locator('#install').count(),1);
                 console.log('PASS desktop guide installation CTA '+route);
               }
@@ -125,7 +126,7 @@ jobs:
               await mobile.page.locator('#primary-nav').getByRole('link',{name:'Installation'}).tap();
               assert.equal(await menu.getAttribute('aria-expanded'),'false');
               assert.equal(await mobile.page.evaluate(()=>document.activeElement.id),'install');
-              await mobile.page.waitForURL(base+'#install');
+              await mobile.page.waitForURL(base+'#install',{waitUntil:'networkidle'});
               await mobile.page.locator('.hero-picker').tap();
               await mobile.page.waitForFunction(()=>document.querySelector('details.cursor-picker').open);
               await mobile.page.locator('label.character-choice').filter({hasText:'Comic Arrow'}).tap();
@@ -139,10 +140,11 @@ jobs:
                 await assertAssets(mobile.page);
                 if(route!=='privacy/'){
                   await mobile.page.getByRole('link',{name:'Download and install Pokelet'}).tap();
-                  await mobile.page.waitForURL(base+'#install');
+                  await mobile.page.waitForURL(base+'#install',{waitUntil:'networkidle'});
                 }
                 console.log('PASS mobile layout, assets and guide path '+route);
               }
+              await mobile.page.waitForLoadState('networkidle');
               assert.deepEqual(mobile.faults,[],'mobile page/resource faults');
               await mobile.ctx.close();
           
