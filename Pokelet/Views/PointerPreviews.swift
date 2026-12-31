@@ -371,9 +371,11 @@ private struct PreviewCanvas: NSViewRepresentable {
                 pointer.follow(revealPoint ?? .zero, in: bounds, visible: revealPoint != nil, companion: false)
             } else if let point = trackedPoint {
                 // Mouse input is already visualised by the live overlay when enabled.
-                pointer.follow(point, in: bounds, visible: !livePointer, companion: !usesPresenterArm && prefs.keepNative)
+                pointer.follow(point, in: bounds, visible: !livePointer, companion: !usesPresenterArm && prefs.keepNative,
+                               companionOpacity: prefs.companionOpacity)
             } else {
-                pointer.place(samplePoint(size: size), visible: true, viewport: bounds)
+                pointer.place(samplePoint(size: size), visible: true, viewport: bounds,
+                              opacity: !usesPresenterArm && prefs.keepNative ? Float(prefs.companionOpacity) : 1)
             }
         }
 

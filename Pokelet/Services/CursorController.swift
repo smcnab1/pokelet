@@ -62,10 +62,10 @@ final class CursorController {
         let motionChanged = prefs.reducedMotion != updated.reducedMotion ||
             prefs.animate != updated.animate || prefs.effects != updated.effects ||
             prefs.celebration != updated.celebration || prefs.directionBounce != updated.directionBounce
-        let hideChanged = prefs.keepNative != updated.keepNative
+        let displayChanged = prefs.keepNative != updated.keepNative || prefs.companionOpacity != updated.companionOpacity
         prefs = updated
         self.presentation = presentation
-        guard isRunning, appearanceChanged || motionChanged || arrivalChanged || hideChanged else { return }
+        guard isRunning, appearanceChanged || motionChanged || arrivalChanged || displayChanged else { return }
         if armChanged { releaseNativeHide() }
         if appearanceChanged, !configureArtwork() { return }
         if motionChanged || arrivalChanged { cancelAnimations() }
@@ -285,7 +285,8 @@ final class CursorController {
         }
         if !visibility.needsRestore { updateNativeHide(eligible: eligible) }
         overlay.pointerLayer.follow(point, in: viewport, visible: visible || visibility.ownsHide,
-                                    companion: !usesPresenterArm && !clickOnly && !visibility.ownsHide)
+                                    companion: !usesPresenterArm && !clickOnly && !visibility.ownsHide,
+                                    companionOpacity: prefs.keepNative ? prefs.companionOpacity : 1)
         if let lastMouse, visible, !clickOnly, !usesPresenterArm, prefs.directionBounce, !reduceMotion,
            let turn = motion.turn(from: lastMouse, to: mouse, now: now) {
             overlay.pointerLayer.wobble(turn: turn)

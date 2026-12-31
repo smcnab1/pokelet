@@ -89,15 +89,18 @@ final class PointerLayer {
         CATransaction.commit()
     }
 
-    func follow(_ point: CGPoint, in viewport: CGRect, visible: Bool, companion: Bool) {
+    func follow(_ point: CGPoint, in viewport: CGRect, visible: Bool, companion: Bool, companionOpacity: Double = 1) {
         let location = companion ? self.companion?.position(at: point, in: viewport) ?? point : point
-        place(location, visible: visible, viewport: viewport)
+        place(location, visible: visible, viewport: viewport,
+              opacity: companion && !presenterArm ? Float(companionOpacity) : 1)
     }
 
-    func place(_ location: CGPoint, visible: Bool, viewport: CGRect = .zero) {
-        guard artwork.position != location || artwork.isHidden == visible || self.viewport != viewport else { return }
+    func place(_ location: CGPoint, visible: Bool, viewport: CGRect = .zero, opacity: Float = 1) {
+        guard artwork.opacity != opacity || artwork.position != location ||
+              artwork.isHidden == visible || self.viewport != viewport else { return }
         self.viewport = viewport
         withoutLayerActions {
+            artwork.opacity = opacity
             artwork.position = location
             artwork.isHidden = !visible
             if visible, let sleeve {
@@ -162,7 +165,7 @@ final class PointerLayer {
 
     private func impact(at point: CGPoint, secondary: Bool, celebration: Bool, reduced: Bool, energy: Double) {
         let path: CGPath
-        if reduced { path = Self.ring }
+        if reduced { path = secondary ? Self.doubleRing : Self.ring }
         else if !presenterArm, style == .catPaw, !secondary, !celebration { path = Self.pawPrint }
         else if secondary { path = Self.ring }
         else { path = celebration ? Self.celebration : Self.rays }
@@ -223,6 +226,13 @@ final class PointerLayer {
     }
 
     private static let ring = CGPath(ellipseIn: CGRect(x: -15, y: -15, width: 30, height: 30), transform: nil)
+
+    private static let doubleRing: CGPath = {
+        let path = CGMutablePath()
+        path.addPath(ring)
+        path.addEllipse(in: CGRect(x: -7, y: -7, width: 14, height: 14))
+        return path
+    }()
 
     private static let pawPrint: CGPath = {
         let path = CGMutablePath()

@@ -4,8 +4,19 @@ This file records release changes. Published notes, downloads and verification d
 
 ## Unreleased
 
+## [v1.4.1] - 2026-12-31
+
+Build: 9
+Title: Pokelet 1.4.1
+
+### Added
+
+- You can now adjust the companion’s opacity in Studio. The replacement pointer stays fully visible.
+
 ### Changed
 
+- With Reduce Motion on, secondary clicks show a double ring and primary clicks show a single ring.
+- The download guide explains how to open Pokelet on macOS 15 and 26.
 - The website makes animated cursor options, installation verification and download links clearer, including at the end of both setup guides.
 
 ## [v1.4.0] - 2026-11-26

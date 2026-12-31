@@ -64,7 +64,15 @@ struct PointerStudio: View {
                         }
                         .disabled(model.prefs.clickOnly)
                     }
-                    StudioNote(displayDescription)
+                    if model.prefs.keepNative && !model.prefs.clickOnly && !model.prefs.presenterEffects.normal {
+                        let percent = Int((model.prefs.companionOpacity * 100).rounded())
+                        StudioSlider(title: "Companion opacity", accessibilityTitle: "Companion opacity",
+                                     displayValue: "\(percent)%", spokenValue: "\(percent) per cent",
+                                     range: Preferences.opacityRange, value: model.preference(\.companionOpacity))
+                            .accessibilityIdentifier("studio.pointer.companionOpacity")
+                    } else {
+                        StudioNote(displayDescription)
+                    }
                 }
                 StudioSwitch("Animate on click", isOn: model.preference(\.animate))
                 StudioSwitch("Play click sounds", isOn: model.preference(\.soundEnabled))
@@ -88,8 +96,7 @@ struct PointerStudio: View {
     private var displayDescription: String {
         if model.prefs.presenterEffects.normal { return "Presenter Arm keeps the Mac pointer visible." }
         if model.prefs.clickOnly { return "Click-only mode keeps the Mac pointer visible." }
-        return model.prefs.keepNative ? "The character sits beside the Mac pointer." :
-            "Replaces the pointer inside this window. In other apps it stays beside the Mac pointer."
+        return "Replaces the pointer inside this window. In other apps it stays beside the Mac pointer."
     }
 }
 
