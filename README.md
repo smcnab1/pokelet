@@ -81,7 +81,7 @@
 2. Open the verified DMG and drag **Pokelet** into **Applications**.
 3. On macOS 15 and 26, right-click **Pokelet** in Applications and choose **Open**.
 
-The DMG is ad hoc-signed and unnotarised. If Gatekeeper can’t verify the developer and you trust the verified download, choose **System Settings → Privacy & Security → Open Anyway**, then **Open**. Stop if macOS reports damage or malware. [Apple’s guidance](https://support.apple.com/en-gb/102445)
+The unnotarised DMG contains an ad hoc-signed app. If Gatekeeper can’t verify the developer and you trust the verified download, choose **System Settings → Privacy & Security → Open Anyway**, then **Open**. Stop if macOS reports damage or malware. [Apple’s guidance](https://support.apple.com/en-gb/102445)
 
 **The universal build targets macOS 14 or later** on Apple silicon and Intel Macs.
 
