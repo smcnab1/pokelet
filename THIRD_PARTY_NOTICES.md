@@ -8,7 +8,7 @@ The [upstream MIT notice](Pokelet/Resources/QuietPointer-MIT.txt) is carried ver
 
 ## Sparkle
 
-Pokelet uses [Sparkle 2.10.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1) for signed software updates. The app includes Sparkle’s [licence and bundled third-party notices](Pokelet/Resources/Sparkle-LICENSE.txt).
+Pokelet uses [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) for signed software updates. The app includes Sparkle’s [licence and bundled third-party notices](Pokelet/Resources/Sparkle-LICENSE.txt).
 
 ## Artwork and audio
 

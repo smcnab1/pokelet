@@ -138,8 +138,21 @@ fi
 mkdir "$MOUNT"
 WRITABLE="$STAGE/writable.dmg"
 /usr/bin/hdiutil convert -quiet -format UDRW -o "$WRITABLE" "$ROOT/packaging/dmg/InstallerTemplate.dmg"
-/usr/bin/hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$MOUNT" "$WRITABLE"
-attached=true
+# Prefer diskutil where available. hdiutil can refuse external mount points.
+attach_image() {
+  local image="$1" mode="$2"
+  if /usr/sbin/diskutil image attach --help >/dev/null 2>&1; then
+    set -- --mountOptions nobrowse --mountPoint "$MOUNT"
+    if [[ "$mode" == readonly ]]; then set -- --readOnly "$@"; fi
+    /usr/sbin/diskutil image attach "$@" "$image"
+  else
+    set -- -quiet -nobrowse -noautoopen -mountpoint "$MOUNT"
+    if [[ "$mode" == readonly ]]; then set -- -readonly "$@"; fi
+    /usr/bin/hdiutil attach "$@" "$image"
+  fi
+  attached=true
+}
+attach_image "$WRITABLE" writable
 # The empty folder supplies Finder's icon position. Replace it so its metadata
 # cannot carry over into the signed bundle.
 rmdir "$MOUNT/Pokelet.app"
@@ -185,8 +198,7 @@ if [[ "$MODE" == --notarise ]]; then
 fi
 
 /usr/bin/hdiutil verify -quiet "$DMG"
-/usr/bin/hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$DMG"
-attached=true
+attach_image "$DMG" readonly
 test "$(readlink "$MOUNT/Applications")" = /Applications
 test -d "$MOUNT/Applications"
 test -s "$MOUNT/.DS_Store"

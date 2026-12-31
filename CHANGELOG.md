@@ -19,6 +19,10 @@ Title: Pokelet 1.4.1
 - The download guide explains how to open Pokelet on macOS 15 and 26.
 - The website makes animated cursor options, installation verification and download links clearer, including at the end of both setup guides.
 
+### Security
+
+- Updated Sparkle to 2.11.2 to fix a security issue in the updater (GHSA-x8vx-9cjg-vr2f).
+
 ## [v1.4.0] - 2026-11-26
 
 Build: 8
