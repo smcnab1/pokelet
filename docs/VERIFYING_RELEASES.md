@@ -19,12 +19,12 @@ Continue only if the expected installer reports `OK`. A missing file or mismatch
 For a release providing a detached Minisign signature, download its matching `.minisig` file into the same folder. Do not skip a missing or failed signature when the release promises one. Older checksum-only releases cannot provide this authentication.
 
 1. Install [Minisign](https://jedisct1.github.io/minisign/), for example with `brew install minisign` if you already use Homebrew.
-2. Obtain the [Pokelet public key](../security/pokelet-minisign.pub) from the official repository using **Download raw file**. Prefer a previously trusted copy and investigate any unexpected change; obtaining both key and installer from a compromised source would not establish trust.
+2. Download the [current key](../security/pokelet-minisign.pub) for 1.4.1 onwards or the [previous key](../security/pokelet-minisign-pre-1.4.1.pub) for 1.4.0 and earlier using **Download raw file**. Use Minisign 2.x for 1.4.1 onwards. Save the selected key as `pokelet-minisign.pub`. Prefer a previously trusted copy and investigate any unexpected change; obtaining both key and installer from a compromised source would not establish trust.
 3. In the same Terminal session, with `dmg` set as above and the key saved as `pokelet-minisign.pub`, run:
 
    ```sh
    shasum -a 256 -c "$dmg.sha256" &&
-     minisign -Vm "$dmg" -p pokelet-minisign.pub
+     minisign -Vm "$dmg" -p pokelet-minisign.pub -x "$dmg.minisig"
    ```
 
 Both checks must succeed. Minisign should report `Signature and comment signature verified`. It confirms that the bytes match a signature from the corresponding private key, provided you trust the public key. It does not establish Apple Developer ID signing or notarisation.

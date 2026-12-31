@@ -42,7 +42,7 @@ dmg='EXACT-RELEASE-ASSET.dmg' # replace with the approved filename
   test -f "$dmg.sha256" && test ! -L "$dmg.sha256"
   test -f "$dmg.minisig" && test ! -L "$dmg.minisig"
   shasum -a 256 -c "$dmg.sha256"
-  minisign -Vm "$dmg" -p "$public_key"
+  minisign -Vm "$dmg" -p "$public_key" -x "$dmg.minisig"
 )
 ```
 

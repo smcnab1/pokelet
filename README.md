@@ -83,6 +83,15 @@
 
 The unnotarised DMG contains an ad hoc-signed app. If Gatekeeper can’t verify the developer and you trust the verified download, choose **System Settings → Privacy & Security → Open Anyway**, then **Open**. Stop if macOS reports damage or malware. [Apple’s guidance](https://support.apple.com/en-gb/102445)
 
+We rotated the [Minisign key](security/pokelet-minisign.pub) for 1.4.1. Use the [previous key](security/pokelet-minisign-pre-1.4.1.pub) to verify 1.4.0 and earlier.
+
+For 1.4.1 onwards, use Minisign 2.x and specify the `.minisig` file with `-x`. Save the trusted key as `pokelet-minisign.pub` alongside the DMG and signature. For 1.4.1, run this in that folder.
+
+```sh
+dmg=Pokelet-1.4.1-unnotarised.dmg
+minisign -Vm "$dmg" -p pokelet-minisign.pub -x "$dmg.minisig"
+```
+
 **The universal build targets macOS 14 or later** on Apple silicon and Intel Macs.
 
 Get manual updates from [GitHub Releases](https://github.com/smcnab1/pokelet/releases). To move from beta to stable, quit Pokelet and replace the app in Applications with the verified stable download. Your settings carry over. Studio → Updates checks the channel of the installed build. Background checks are optional. For setup and troubleshooting, visit the [Pokelet Wiki](https://github.com/smcnab1/pokelet/wiki).
