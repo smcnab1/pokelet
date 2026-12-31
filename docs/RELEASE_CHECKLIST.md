@@ -84,15 +84,15 @@ Each channel uses a separate key and HTTPS URL. Beta entries carry Sparkle’s `
 
 ### Create and back up a signing key
 
-Verify the [Sparkle 2.10.1 tool archive](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1) before extracting it. The upstream SHA-256 for `Sparkle-2.10.1.tar.xz` is `1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27`.
+Verify the [Sparkle 2.11.2 tool archive](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) before extracting it. The upstream SHA-256 for `Sparkle-2.11.2.tar.xz` is `5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528`.
 
 Run this on the signing Mac from the directory containing the verified archive. Use a fresh directory on an encrypted removable volume you control. Set `channel=stable` when preparing the stable account and backup.
 
 ```sh
-printf '%s  %s\n' 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27 Sparkle-2.10.1.tar.xz | shasum -a 256 -c - || exit 1
-mkdir sparkle-2.10.1
-tar -xJf Sparkle-2.10.1.tar.xz -C sparkle-2.10.1
-export POKELET_SPARKLE_TOOLS="$PWD/sparkle-2.10.1/bin"
+printf '%s  %s\n' 5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528 Sparkle-2.11.2.tar.xz | shasum -a 256 -c - || exit 1
+mkdir sparkle-2.11.2
+tar -xJf Sparkle-2.11.2.tar.xz -C sparkle-2.11.2
+export POKELET_SPARKLE_TOOLS="$PWD/sparkle-2.11.2/bin"
 channel=beta
 export POKELET_SPARKLE_KEYCHAIN_ACCOUNT="pokelet-$channel"
 "$POKELET_SPARKLE_TOOLS/generate_keys" --account "$POKELET_SPARKLE_KEYCHAIN_ACCOUNT"
