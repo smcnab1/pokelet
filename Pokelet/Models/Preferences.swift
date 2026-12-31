@@ -110,6 +110,12 @@ struct Preferences: Codable, Equatable {
     var palette = Palette.original
     var customColour: UInt32?
     var size: Double = 76
+    static let opacityRange: ClosedRange<Double> = 0.25...1
+    private var savedCompanionOpacity: Double?
+    var companionOpacity: Double {
+        get { min(1, max(Self.opacityRange.lowerBound, savedCompanionOpacity ?? 1)) }
+        set { savedCompanionOpacity = newValue }
+    }
     var outline = true
     var shadow = true
     var clickOnly = false

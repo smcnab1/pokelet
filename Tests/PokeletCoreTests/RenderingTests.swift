@@ -3,6 +3,51 @@ import XCTest
 @testable import PokeletCore
 
 final class RenderingTests: XCTestCase {
+    func testReducedMotionDistinguishesSecondaryClicksWithoutExpansion() throws {
+        let layer = PointerLayer()
+        for secondary in [false, true] {
+            layer.poke(at: .zero, energy: 1, secondary: secondary, motion: false, effects: true,
+                       celebration: false, reduced: true)
+            let mark = try XCTUnwrap(layer.root.sublayers?.last?.sublayers?.last)
+            let stroke = try XCTUnwrap(mark.sublayers?.first as? CAShapeLayer)
+            let path = try XCTUnwrap(stroke.path)
+            var rings = 0
+            path.applyWithBlock { if $0.pointee.type == .closeSubpath { rings += 1 } }
+            XCTAssertEqual(rings, secondary ? 2 : 1)
+            XCTAssertEqual(path.contains(.zero, using: .evenOdd), !secondary)
+            let group = try XCTUnwrap(mark.animation(forKey: "impact") as? CAAnimationGroup)
+            let scale = try XCTUnwrap(group.animations?.last as? CABasicAnimation)
+            XCTAssertEqual(scale.keyPath, "transform.scale")
+            XCTAssertEqual(try XCTUnwrap(scale.fromValue as? Double), scale.toValue as? Double)
+        }
+    }
+
+    func testCompanionOpacityRestoresFullVisibilityOnReplacement() throws {
+        let layer = PointerLayer()
+        let artwork = try XCTUnwrap(layer.root.sublayers?.first)
+        for companion in [true, false] {
+            layer.follow(.zero, in: .zero, visible: true, companion: companion, companionOpacity: 0.5)
+            XCTAssertEqual(artwork.opacity, companion ? 0.5 : 1)
+            XCTAssertEqual(layer.root.sublayers?.last?.opacity, 1)
+        }
+    }
+
+    func testCompanionOpacityPreservesOlderPreferencesAndClampsValues() throws {
+        var prefs = Preferences()
+        prefs.size = 90
+        let old = try JSONEncoder().encode(prefs)
+        var decoded = try JSONDecoder().decode(Preferences.self, from: old)
+        XCTAssertEqual(decoded.size, 90)
+        XCTAssertEqual(decoded.companionOpacity, 1)
+        decoded.companionOpacity = 0.6
+        let data = try JSONEncoder().encode(decoded)
+        XCTAssertEqual(try JSONDecoder().decode(Preferences.self, from: data).companionOpacity, 0.6)
+        decoded.companionOpacity = 0
+        XCTAssertEqual(decoded.companionOpacity, 0.25)
+        decoded.companionOpacity = 2
+        XCTAssertEqual(decoded.companionOpacity, 1)
+    }
+
     func testEveryStyleAndColourRendersAtBothDisplayScales() throws {
         for style in PointerStyle.allCases {
             for palette in Palette.allCases {
