@@ -6,16 +6,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <link>https://smcnab1.github.io/pokelet/updates/appcast.xml</link>
         <sparkle:bundleIdentifier>uk.co.sammcnab.Pokelet</sparkle:bundleIdentifier>
         <item>
-            <title>1.4.1</title>
-            <pubDate>Thu, 31 Dec 2026 00:00:00 +0000</pubDate>
-            <sparkle:version>9</sparkle:version>
-            <sparkle:shortVersionString>1.4.1</sparkle:shortVersionString>
+            <title>1.5.0</title>
+            <pubDate>Fri, 01 Jan 2027 00:00:00 +0000</pubDate>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:releaseNotesLink sparkle:edSignature="V6UjaQg5ZTc/FLcpo9Q9lhpIk0vQLuTPFaPp7J1y4vxMu2rTfJ8k28GS/8B4Owc1XyUurN7bQ21FnQobxA6cCA==" sparkle:length="780">https://smcnab1.github.io/pokelet/updates/Pokelet-1.4.1-build-9.md</sparkle:releaseNotesLink>
-            <enclosure url="https://github.com/smcnab1/pokelet/releases/download/v1.4.1/Pokelet-1.4.1-build-9.zip" length="3157127" type="application/octet-stream" sparkle:edSignature="Fhky2tJo57BTjn/hM+gGZpD5A+YdHbu5iBjHmBhzYNiaSs6rVmgQ88TePoQnq1PWxxC3i8Lud01aL1TBCMePBg=="></enclosure>
+            <sparkle:releaseNotesLink sparkle:edSignature="3lEuSc5LhhOVqWU9AavixCPVvzT+gSyb4R3VNtGlguLUP6CaHTFDtL38Dhi8tHALwZrrYRZPR2Uipls7C9YQBw==" sparkle:length="872">https://smcnab1.github.io/pokelet/updates/Pokelet-1.5.0-build-10.md</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/smcnab1/pokelet/releases/download/v1.5.0/Pokelet-1.5.0-build-10.zip" length="3207156" type="application/octet-stream" sparkle:edSignature="7lOapln6ukoa0gfwSc5Hs8d4IG+NKVXuA8AVf0cmwxRuQ+ShPcTaszLbz9FO5N928Hwj7CmmcltYwPviOSQQAQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6YosKOSvRwP4jXUdm6HVZ43Xz+YRg/wYLwzRvRksAjD3j2ZqXJSmdSarp4SO90exHIlUfloZ5bNTF7HnYnlVCg==
-length: 1485
+edSignature: F6dxs++EZjnUY2qP4fduX7ugNacVi5KSZLbL1pVzzGN8uBHKMrBlkXrnFu6mLsx4oJiDEVdRuh7EZRmrODwYBg==
+length: 1488
 -->
