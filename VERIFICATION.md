@@ -17,7 +17,9 @@ The [macOS CI workflow](.github/workflows/macos.yml) runs the Swift, documentati
 
 ## Runtime acceptance
 
-Use the [interactive acceptance guide](docs/INTERACTIVE_ACCEPTANCE.md) for owner-approved live checks with a disposable profile and an agreed recovery route. Record passed, failed, skipped and owner-reported checks separately. Public Release builds disable experimental Presentation Mode click suppression.
+Use the [interactive acceptance guide](docs/INTERACTIVE_ACCEPTANCE.md) for owner-approved live checks with a disposable profile and an agreed recovery route. Record passed, failed, skipped and owner-reported checks separately. Stable Release builds after v1.4.1 offer opt-in Presentation Mode click suppression. The original gate (8baf2c9) deferred live recovery testing. The unsandboxed app uses a session event tap with Accessibility consent. Input Monitoring is requested separately only if needed for Escape. Signing does not grant either permission.
+
+Run `swift test -c release --filter PresentationSafetyTests` for optimised gesture and recovery tests. The Studio smoke test checks Release availability and ignores Debug flags without arming a live tap. Before distribution, repeat steps 7–8 of the interactive guide with the signed Release app on an approved disposable account, without Debug flags. Verify denial, retry after permission changes and recovery after an update. Ad hoc signatures can require renewed consent.
 
 Do not infer complete coverage for native Intel, macOS 14, multiple displays, VoiceOver, full keyboard traversal, Login Items, sleep/wake, audible output-device changes or quarantined first launch. Each requires explicit evidence for the tested package and environment. Follow each [release’s notes](https://github.com/smcnab1/pokelet/releases) for its actual limitations and signing status.
 

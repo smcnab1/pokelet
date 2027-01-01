@@ -114,6 +114,7 @@ final class CursorController {
     }
 
     func cancelAnimations() {
+        cadence = ClickCadence()
         overlays.forEach { $0.pointerLayer.reset() }
     }
 
@@ -167,16 +168,16 @@ final class CursorController {
         lastMotion = now
         if clickOnly {
             revealPoint = point
-            revealUntil = now + ClickResponse.revealDuration
+            revealUntil = now + prefs.clickDuration.seconds
         }
         // Use the current mouse position for replacement eligibility. A queued
         // mouse-down may have happened before the pointer left Studio.
         updatePosition(NSEvent.mouseLocation, now: now)
         displayLink?.isPaused = false
 
-        let count = cadence.record(at: now)
-        let reduce = reduceMotion
         if prefs.animate, let overlay = overlays.first(where: { $0.frame.contains(point) }) {
+            let count = cadence.record(at: now)
+            let reduce = reduceMotion
             let response = ClickResponse(prefs: prefs, count: count, reduced: reduce)
             overlay.pointerLayer.poke(at: CursorGeometry.local(point, in: overlay.frame), energy: response.energy,
                                       secondary: secondary, motion: !reduce,

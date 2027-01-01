@@ -35,7 +35,7 @@ Run `./script/package_release.sh` to produce an ad hoc-signed universal app, ZIP
 
 **Testing policy:** Add or update automated tests for major new functionality and for regression fixes where feasible. Document a focused manual check and recovery route for live cursor, input or Accessibility behaviour that cannot be safely automated. See [verification coverage and limitations](VERIFICATION.md).
 
-The automated suite uses mock cursor and input state, offscreen drawing and temporary audio fixtures. Do not exercise live click suppression outside an approved controlled Debug test. The [interactive acceptance guide](docs/INTERACTIVE_ACCEPTANCE.md) records recovery steps; public Release builds do not enable Presentation Mode.
+The automated suite uses mock cursor and input state, offscreen drawing and temporary audio fixtures. Exercise live click suppression only with desktop owner approval in an isolated Debug profile or a disposable account for signed Release checks. Follow the [interactive acceptance guide](docs/INTERACTIVE_ACCEPTANCE.md) for setup and recovery.
 
 Pokelet relies on Apple system frameworks and builds with Xcode. For artwork or audio, include the origin, licence and permission to redistribute it. By contributing original code or assets, you agree to make them available under the project's [MIT licence](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md).
 

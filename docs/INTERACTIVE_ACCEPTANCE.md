@@ -10,6 +10,10 @@ Run this sequence only after the desktop owner approves it. Start with a disposa
 4. To restore input, try **Escape**, **Control–Option–T** or click the Pokelet menu bar indicator. Use the pointer shortcut shown in **Settings → General** or **Quit Pokelet** to remove the overlay. If the app is unresponsive, press **Command–Option–Escape** to force quit if Pokelet is listed. An agreed second terminal can terminate the exact candidate PID as a backup. Confirm the native cursor and clicks return before continuing.
 5. At the end, quit the candidate, restore any permission and Login Items state changed for the test and relaunch the original build if it was running before the test.
 
+## Signed Release checks
+
+Stable and beta Release builds after v1.4.1 offer Presentation Mode. For Release qualification, use a disposable macOS account with owner approval and an agreed recovery route. Verify the signed candidate and run it without launch flags instead of step 2. Repeat checks 7 and 8 from Studio → Presentation, omitting the Debug relaunch. Confirm that denied access leaves clicks working, granting access never starts suppression automatically and a fresh start works. Check again after updating the app.
+
 ## Desktop checks
 
 | Order | Exercise | Expected observation |
@@ -17,6 +21,7 @@ Run this sequence only after the desktop owner approves it. Start with a disposa
 | 1 | Start disabled; navigate all seven Settings panes at minimum and wider sizes. Try keyboard navigation, VoiceOver, light and dark appearance, custom tint, and both preview buttons. | No permission prompts on open. Controls fit and have usable labels. Changing or playing a preview does not animate the live pointer. |
 | 2 | Use Companion mode in Finder and a clean browser window. Switch foreground apps. Click, right-click, double-click, drag, select text and try modifier-clicks. | The native cursor stays visible. The animated character follows beside it. Target actions and focus behave normally. |
 | 3 | Try replacement inside active Pokelet Settings. Move outside the window, open a menu and switch apps. Repeat rapid toggles, disable and quit. | The animation’s contact point aligns inside the eligible window. The macOS cursor resumes outside it and on disable or quit. |
+| 3a | In Animations, enable Click-only mode. Try Brief, 1 second and 2 seconds in the preview and on the desktop. Click again elsewhere before the timer ends and relaunch Studio. | The character moves to the new click for the full interval. The Mac pointer stays visible and the chosen duration survives relaunch. |
 | 4 | Exercise each character in Original, White, Black and Custom. Test both backgrounds, small and large sizes, all five intensities, rapid clicks, character switching, click-only and both Reduce Motion controls. | Style, motion, outlines, visibility and selection remain consistent. |
 | 5 | Test all sounds, mute, volume, audio import, output-device change, restore previous state, conflicting shortcuts and Login Items. Relaunch using the same acceptance profile. | Click playback and preview behave as labelled, invalid audio preserves the previous sound, and settings persist. System permission or login changes require an agreed owner action. |
 | 6 | Test Spaces, full screen, sleep and wake, 1×/2× and a second display if available. Record a short whole-display demonstration on a disposable desktop. | Cursor and input recover from each transition. Record display and capture conditions and any omitted surfaces. |

@@ -103,6 +103,21 @@ struct PresenterEffects: Codable, Equatable {
     var presentation = false
 }
 
+enum ClickDuration: Int, CaseIterable {
+    case brief = 430
+    case oneSecond = 1000
+    case twoSeconds = 2000
+
+    var seconds: TimeInterval { Double(rawValue) / 1000 }
+    var title: String {
+        switch self {
+        case .brief: "Brief (0.43 s)"
+        case .oneSecond: "1 second"
+        case .twoSeconds: "2 seconds"
+        }
+    }
+}
+
 struct Preferences: Codable, Equatable {
     static let defaultCustomColour: UInt32 = 0xE58B51
     static let sizeRange: ClosedRange<Double> = 44...132
@@ -119,6 +134,11 @@ struct Preferences: Codable, Equatable {
     var outline = true
     var shadow = true
     var clickOnly = false
+    private var savedClickMilliseconds: Int?
+    var clickDuration: ClickDuration {
+        get { savedClickMilliseconds.flatMap(ClickDuration.init(rawValue:)) ?? .brief }
+        set { savedClickMilliseconds = newValue.rawValue }
+    }
     var keepNative = true
     var intensity = Intensity.playful
     var animate = true

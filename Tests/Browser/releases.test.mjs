@@ -35,3 +35,20 @@ test("falls back for missing, ambiguous, incomplete or mismatched assets", () =>
   }
   assert.equal(selectDownload({ message: "rate limited" }), undefined);
 });
+
+test("requires a boolean release channel even for a single cached result", () => {
+  for (const prerelease of [undefined, null, "false", 0]) {
+    const incomplete = { ...stable, prerelease };
+    assert.equal(selectDownload([incomplete]), undefined);
+    assert.equal(selectDownload([incomplete, beta]).tag, beta.tag_name);
+  }
+});
+
+test("breaks publication ties using numeric GitHub IDs without coercing metadata", () => {
+  const first = { ...stable, id: 10 };
+  const second = { ...stable, id: 11 };
+  const malformed = { ...stable, id: { toString: null } };
+  for (const releases of [[first, second], [second, first], [malformed, first, second]]) {
+    assert.equal(selectDownload(releases).snapshot.id, second.id);
+  }
+});
