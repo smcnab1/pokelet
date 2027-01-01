@@ -33,12 +33,21 @@ final class AppModel: ObservableObject {
     private let tap = PresentationTap()
     private let sound: SoundPlayer
     private let interactiveClickSound = InteractiveClickSound()
-    private let keys = HotKeys()
+    struct InputStartup {
+        var accessibility = { PresentationTap.accessibilityGranted }
+        var startCursor: (CursorController) -> Bool = { $0.start() }
+        var startTap: (PresentationTap, Bool) -> PresentationTap.StartResult = { $0.start(shortcutReady: $1) }
+    }
+
+    private let input: InputStartup
+    private let keys: HotKeys
     private var presentationShortcuts: PresentationShortcuts?
     private var suspended = false
     private var audioNeedsRecovery = false
 
-    init() {
+    init(preferences: UserDefaults? = nil, keys: HotKeys = HotKeys(), input: InputStartup = InputStartup()) {
+        self.keys = keys
+        self.input = input
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         let acceptance = arguments.contains("--acceptance-profile")
@@ -69,8 +78,8 @@ final class AppModel: ObservableObject {
         isStudioAcceptance = false
         isAcceptanceProfile = false
         #endif
-        analytics = UsageAnalytics(configuration: Self.analyticsConfiguration(), defaults: defaults)
-        let store = PreferenceStore(defaults: defaults)
+        analytics = UsageAnalytics(configuration: Self.analyticsConfiguration(), defaults: preferences ?? defaults)
+        let store = PreferenceStore(defaults: preferences ?? defaults)
         self.store = store
         prefs = store.load()
         sound = SoundPlayer(supportDirectory: supportDirectory)
@@ -148,30 +157,25 @@ final class AppModel: ObservableObject {
             presentationMessage = "Grant Accessibility access in Presentation settings, then try again."
             return
         }
-        beginPresentation(alternate: prefs.presentationShortcut, register: keys.register,
-                          unregister: keys.unregister) {
-            // Never arm a tap unless we can first show the character.
-            cursor.apply(prefs, presentation: true)
-            guard cursor.start() else { return nil }
-            if !mode.showsPointer { prepareClickSound() }
-            return tap.start(shortcutReady: keys.contains(.presentation))
-        }
+        beginPresentation()
         applyInputState()
         refreshPermissionStatus()
     }
 
-    func beginPresentation(alternate: Shortcut, register: (Shortcut, HotKeys.Action) -> Bool,
-                           unregister: @escaping (HotKeys.Action) -> Void,
-                           startTap: () -> PresentationTap.StartResult?) {
-        guard !mode.presentation, !suspended, presentationAvailable else { return }
-        guard let shortcuts = PresentationShortcuts(alternate: alternate, register: register, unregister: unregister) else {
+    private func beginPresentation() {
+        guard let shortcuts = PresentationShortcuts(alternate: prefs.presentationShortcut,
+                                                    register: keys.register, unregister: keys.unregister) else {
             presentationMessage = "⌃⌥T is unavailable. Free that shortcut before starting Presentation Mode."
             return
         }
-        guard let result = startTap() else {
+        // Never arm a tap unless we can first show the character.
+        cursor.apply(prefs, presentation: true)
+        guard input.startCursor(cursor) else {
             presentationMessage = "Presentation Mode needs a working onscreen pointer."
             return
         }
+        if !mode.showsPointer { prepareClickSound() }
+        let result = input.startTap(tap, keys.contains(.presentation))
         _ = mode.startPresentation(tapReady: result == .ready)
         switch result {
         case .ready:
@@ -194,7 +198,7 @@ final class AppModel: ObservableObject {
 
     func refreshPermissionStatus() {
         guard presentationAvailable else { return }
-        accessibilityGranted = PresentationTap.accessibilityGranted
+        accessibilityGranted = input.accessibility()
         inputMonitoringGranted = PresentationTap.inputMonitoringGranted
     }
 
@@ -435,7 +439,7 @@ final class AppModel: ObservableObject {
             return
         }
         let wasRunning = cursor.isRunning
-        if cursor.start() {
+        if input.startCursor(cursor) {
             if !wasRunning { prepareClickSound() }
         } else if mode.showsPointer {
             trackingFailed()
