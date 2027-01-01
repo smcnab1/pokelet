@@ -7,6 +7,7 @@ This file records release changes. Published notes, downloads and verification d
 ### Added
 
 - Pause clicks in Presentation Mode while keeping pointer animations and keyboard controls. Press Escape or Control–Option–T to restore clicks.
+- Keep the character visible for one or two seconds after each click in Click-only mode. Choose **Show for** in Studio → Animations. The default stays at 0.43 seconds.
 
 ### Fixed
 

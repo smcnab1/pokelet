@@ -331,7 +331,7 @@ private struct PreviewCanvas: NSViewRepresentable {
                 reveal = hide
                 revealPoint = point
                 placeArtwork()
-                DispatchQueue.main.asyncAfter(deadline: .now() + ClickResponse.revealDuration, execute: hide)
+                DispatchQueue.main.asyncAfter(deadline: .now() + prefs.clickDuration.seconds, execute: hide)
             }
             guard prefs.animate else { return }
             let response = ClickResponse(prefs: prefs, count: cadence.record(at: CACurrentMediaTime()),

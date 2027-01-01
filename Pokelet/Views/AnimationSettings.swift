@@ -44,6 +44,14 @@ struct AnimationSettings: View {
         StudioSection("Motion and visibility") {
             StudioSwitch("Click-only mode", isOn: model.preference(\.clickOnly))
                 .disabled(model.prefs.presenterEffects.normal)
+            if model.prefs.clickOnly && !model.prefs.presenterEffects.normal {
+                Picker("Show for", selection: model.preference(\.clickDuration)) {
+                    ForEach(ClickDuration.allCases, id: \.self) { duration in
+                        Text(duration.title).tag(duration)
+                    }
+                }
+                .accessibilityLabel("Click-only visibility duration")
+            }
             StudioSwitch("Reduced Motion", isOn: model.preference(\.reducedMotion))
             StudioNote(systemReduceMotion ? "macOS Reduce Motion is on." :
                 "Reduced Motion uses brief fades for click feedback.")

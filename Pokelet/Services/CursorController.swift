@@ -168,7 +168,7 @@ final class CursorController {
         lastMotion = now
         if clickOnly {
             revealPoint = point
-            revealUntil = now + ClickResponse.revealDuration
+            revealUntil = now + prefs.clickDuration.seconds
         }
         // Use the current mouse position for replacement eligibility. A queued
         // mouse-down may have happened before the pointer left Studio.

@@ -29,6 +29,14 @@ enum StudioLayoutSmoke {
         precondition(comparator.compareVersion("2", toVersion: "3") == .orderedAscending)
         precondition(SettingsPage.about.shortcut == 6 && SettingsPage.updates.shortcut == 7)
 
+        let suite = "Pokelet.AnimationLayout." + UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite) else { fatalError("Missing layout preferences") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let animations = AppModel(preferences: defaults)
+        animations.update(\.clickOnly, true)
+        animations.update(\.clickDuration, .twoSeconds)
+        precondition(PreferenceStore(defaults: defaults).load().clickDuration == .twoSeconds)
+
         let updates = UpdateService(defaults: nil)
         updates.start()
         precondition(!updates.isAvailable && !updates.canCheck && !updates.automaticallyChecks,
@@ -55,6 +63,12 @@ enum StudioLayoutSmoke {
                 }
                 precondition(sizes.allSatisfy { abs($0.width - sizes[0].width) < 0.1 },
                              "Leading symbols changed the title column")
+
+                let animationPane = size(of: AnimationSettings(model: animations, wide: false),
+                                         scheme: scheme, larger: larger, width: 508)
+                // ImageRenderer can round a proposed width by a couple of floating-point steps.
+                precondition(abs(animationPane.width - 508) <= 2 * CGFloat(508).ulp,
+                             "Click-only duration changed compact Studio width to \(animationPane.width).")
 
                 let analytics = size(of: PrivacyAnalyticsSettings(analytics: releaseModel.analytics),
                                      scheme: scheme, larger: larger, width: 508)
