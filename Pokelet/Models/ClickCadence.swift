@@ -26,9 +26,14 @@ struct ClickResponse {
     let effects: Bool
     let celebration: Bool
 
+    static func supportsCelebration(prefs: Preferences, reduced: Bool) -> Bool {
+        prefs.animate && prefs.effects && prefs.intensity != .barelyThere && !reduced
+    }
+
     init(prefs: Preferences, count: Int, reduced: Bool) {
         energy = prefs.intensity.energy(clicks: count, reactive: prefs.reactive)
         effects = prefs.effects && (prefs.intensity != .barelyThere || reduced)
-        celebration = prefs.celebration && count >= 5 && count.isMultiple(of: 2) && !reduced
+        celebration = Self.supportsCelebration(prefs: prefs, reduced: reduced) &&
+            prefs.celebration && count >= 6 && count.isMultiple(of: 2)
     }
 }

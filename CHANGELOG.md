@@ -8,6 +8,11 @@ This file records release changes. Published notes, downloads and verification d
 
 - Pause clicks in Presentation Mode while keeping pointer animations and keyboard controls. Press Escape or Control–Option–T to restore clicks.
 
+### Fixed
+
+- Studio now disables Celebration sparkles when Barely There prevents them from appearing. Your choice is remembered when you switch back.
+- Turning click animations back on starts a fresh click sequence, so earlier clicks no longer amplify the first animation.
+
 ## [v1.4.1] - 2026-12-31
 
 Build: 9

@@ -45,6 +45,7 @@ jobs:
           ruby script/check_issue_forms.rb
           for script in script/*.sh packaging/dmg/*.sh; do bash -n "$script"; done
           swift test -Xswiftc -warnings-as-errors
+          swift test -c release -Xswiftc -warnings-as-errors
       - name: Check browser release selection without network access
         run: |
           node --version

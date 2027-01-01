@@ -33,7 +33,7 @@ struct AnimationSettings: View {
                 StudioSwitch("React to fast clicks", isOn: model.preference(\.reactive))
                 StudioSwitch("Comic impact effects", isOn: model.preference(\.effects))
                 StudioSwitch("Celebration sparkles", isOn: model.preference(\.celebration))
-                    .disabled(!model.prefs.effects || reduced)
+                    .disabled(!ClickResponse.supportsCelebration(prefs: model.prefs, reduced: reduced))
                 StudioNote(responseNote)
             }
             .disabled(!model.prefs.animate)
