@@ -53,6 +53,26 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(prefs.celebration)
     }
 
+    func testClickOnlyDurationPreservesLegacySettingsAndBoundsUnknownValues() throws {
+        var prefs = Preferences()
+        prefs.style = .catPaw
+        prefs.clickOnly = true
+        let legacy = try JSONEncoder().encode(prefs)
+        let decoder = JSONDecoder()
+        XCTAssertEqual(try decoder.decode(Preferences.self, from: legacy).clickDuration.seconds, 0.43)
+        for (choice, seconds) in [(ClickDuration.brief, 0.43), (.oneSecond, 1), (.twoSeconds, 2)] {
+            prefs.clickDuration = choice
+            let restored = try decoder.decode(Preferences.self, from: JSONEncoder().encode(prefs))
+            XCTAssertEqual(restored.clickDuration.seconds, seconds)
+            XCTAssertEqual(restored.style, .catPaw)
+        }
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: legacy) as? [String: Any])
+        json["savedClickMilliseconds"] = -100
+        let restored = try decoder.decode(Preferences.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(restored.clickDuration, .brief)
+        XCTAssertEqual(restored.style, .catPaw)
+    }
+
     func testSettingsRoundTripAndReset() throws {
         let suite = "PokeletTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
