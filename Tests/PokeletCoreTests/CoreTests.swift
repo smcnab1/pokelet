@@ -35,6 +35,24 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(ClickResponse(prefs: prefs, count: 6, reduced: true).celebration)
     }
 
+    func testSparklesRequireVisibleImpactEffects() {
+        var prefs = Preferences()
+        func celebrates(_ count: Int = 6) -> Bool {
+            ClickResponse(prefs: prefs, count: count, reduced: false).celebration
+        }
+        XCTAssertFalse(celebrates(5))
+        XCTAssertTrue(celebrates())
+        prefs.animate = false
+        XCTAssertFalse(celebrates())
+        prefs.animate = true
+        prefs.effects = false
+        XCTAssertFalse(celebrates())
+        prefs.effects = true
+        prefs.intensity = .barelyThere
+        XCTAssertFalse(celebrates())
+        XCTAssertTrue(prefs.celebration)
+    }
+
     func testSettingsRoundTripAndReset() throws {
         let suite = "PokeletTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
