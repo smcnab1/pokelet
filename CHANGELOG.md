@@ -4,9 +4,14 @@ This file records release changes. Published notes, downloads and verification d
 
 ## Unreleased
 
+## [v1.5.0] - 2027-01-01
+
+Build: 10
+Title: Pokelet 1.5.0
+
 ### Added
 
-- Pause clicks in Presentation Mode while keeping pointer animations and keyboard controls. Press Escape or Control–Option–T to restore clicks.
+- Stable Release builds now let you pause clicks in Presentation Mode while keeping pointer animations and keyboard controls. Press Escape or Control–Option–T to restore clicks.
 - Keep the character visible for one or two seconds after each click in Click-only mode. Choose **Show for** in Studio → Animations. The default stays at 0.43 seconds.
 
 ### Fixed
