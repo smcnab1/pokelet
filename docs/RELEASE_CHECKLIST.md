@@ -21,13 +21,15 @@ See [DMG packaging](../packaging/dmg/README.md). Preserve the tracked installer 
 
 ## 3. Verify the exact assets
 
-Record the final installer filename and SHA-256. Generate its checksum and detached signature with the existing [signing script](../script/sign_release.sh), using the private key outside the repository and entering its passphrase only at the trusted Terminal prompt. Never replace a published signature or rename an accepted installer: its signed comment may name the file.
+Record the final installer filename and SHA-256. Verify its checksum and generate the detached signature with the [signing script](../script/sign_release.sh). Never replace a published signature or rename an accepted installer: its signed comment may name the file.
 
 For a new candidate, signing requires its already-approved digest and a matching checksum sidecar:
 
 ```sh
-./script/sign_release.sh /path/to/approved.dmg APPROVED_SHA256 /private/path/to/minisign.key
+./script/sign_release.sh /path/to/approved.dmg APPROVED_SHA256
 ```
+
+The default key is `~/.config/pokelet/minisign.key`. Keep a matching backup at `/Volumes/SM-DISK-500/Codex/pokelet-keys/minisign.key`. Both files are unencrypted. Keep them outside temporary directories and Git, with mode `0600` in private directories. After each rotation, compare both copies with `cmp -s` and verify a test signature using the new public key. An optional third argument overrides the key path. For encrypted keys, sign in Terminal and enter the passphrase only at the Minisign prompt.
 
 To verify without signing, use Bash and set `stage` and `dmg` to the approved asset directory and exact filename:
 
