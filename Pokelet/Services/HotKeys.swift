@@ -68,3 +68,23 @@ final class HotKeys {
                                    Unmanaged.passUnretained(self).toOpaque(), &handler) == noErr
     }
 }
+
+/// A failed start drops the local owner. A successful start keeps it until recovery.
+final class PresentationShortcuts {
+    let alternateUnavailable: Bool
+    private let unregister: (HotKeys.Action) -> Void
+    private let registeredAlternate: Bool
+
+    init?(alternate: Shortcut, register: (Shortcut, HotKeys.Action) -> Bool,
+          unregister: @escaping (HotKeys.Action) -> Void) {
+        guard register(.presentationDefault, .presentation) else { return nil }
+        self.unregister = unregister
+        registeredAlternate = alternate != .presentationDefault && register(alternate, .presentationAlternate)
+        alternateUnavailable = alternate != .presentationDefault && !registeredAlternate
+    }
+
+    deinit {
+        if registeredAlternate { unregister(.presentationAlternate) }
+        unregister(.presentation)
+    }
+}

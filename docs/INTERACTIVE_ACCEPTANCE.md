@@ -10,6 +10,10 @@ Run this sequence only after the desktop owner approves it. Start with a disposa
 4. To restore input, try **Escape**, **Control–Option–T** or click the Pokelet menu bar indicator. Use the pointer shortcut shown in **Settings → General** or **Quit Pokelet** to remove the overlay. If the app is unresponsive, press **Command–Option–Escape** to force quit if Pokelet is listed. An agreed second terminal can terminate the exact candidate PID as a backup. Confirm the native cursor and clicks return before continuing.
 5. At the end, quit the candidate, restore any permission and Login Items state changed for the test and relaunch the original build if it was running before the test.
 
+## Signed Release checks
+
+Stable and beta Release builds after v1.4.1 offer Presentation Mode. For Release qualification, use a disposable macOS account with owner approval and an agreed recovery route. Verify the signed candidate and run it without launch flags instead of step 2. Repeat checks 7 and 8 from Studio → Presentation, omitting the Debug relaunch. Confirm that denied access leaves clicks working, granting access never starts suppression automatically and a fresh start works. Check again after updating the app.
+
 ## Desktop checks
 
 | Order | Exercise | Expected observation |

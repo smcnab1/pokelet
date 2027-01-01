@@ -34,6 +34,7 @@ final class AppModel: ObservableObject {
     private let sound: SoundPlayer
     private let interactiveClickSound = InteractiveClickSound()
     private let keys = HotKeys()
+    private var presentationShortcuts: PresentationShortcuts?
     private var suspended = false
     private var audioNeedsRecovery = false
 
@@ -122,6 +123,7 @@ final class AppModel: ObservableObject {
         interactiveClickSound.cancel()
         tap.invalidate()
         cursor.stop()
+        presentationShortcuts = nil
         keys.stop()
         sound.stopPreview()
         sound.stop()
@@ -146,17 +148,9 @@ final class AppModel: ObservableObject {
             presentationMessage = "Grant Accessibility access in Presentation settings, then try again."
             return
         }
-        guard keys.register(.presentationDefault, for: .presentation) else {
+        guard let shortcuts = PresentationShortcuts(alternate: prefs.presentationShortcut,
+                                                   register: keys.register, unregister: keys.unregister) else {
             presentationMessage = "⌃⌥T is unavailable. Free that shortcut before starting Presentation Mode."
-            return
-        }
-
-        defer {
-            if !mode.presentation { releasePresentationShortcuts() }
-        }
-        if prefs.presentationShortcut != .presentationDefault,
-           !keys.register(prefs.presentationShortcut, for: .presentationAlternate) {
-            presentationMessage = "The alternate exit shortcut is unavailable. Change it in General settings."
             return
         }
 
@@ -174,7 +168,11 @@ final class AppModel: ObservableObject {
         applyInputState()
         switch result {
         case .ready:
-            needsInputMonitoring = false
+            guard mode.presentation else { return }
+            presentationShortcuts = shortcuts
+            if shortcuts.alternateUnavailable {
+                presentationMessage = "Alternate shortcut unavailable. Use Escape or ⌃⌥T to restore clicks."
+            }
         case .accessibilityRequired:
             presentationMessage = "Grant Accessibility access in Presentation settings, then try again."
         case .inputMonitoringRequired:
@@ -209,7 +207,7 @@ final class AppModel: ObservableObject {
     func endPresentation(_ reason: String?) {
         guard mode.presentation else { return }
         tap.stop()
-        releasePresentationShortcuts()
+        presentationShortcuts = nil
         mode.stopPresentation()
         presentationMessage = reason
         applyInputState()
@@ -376,11 +374,6 @@ final class AppModel: ObservableObject {
             ? nil : "Unavailable shortcut: \(prefs.pointerShortcut.title)"
     }
 
-    private func releasePresentationShortcuts() {
-        keys.unregister(.presentationAlternate)
-        keys.unregister(.presentation)
-    }
-
     private var shouldPlayClickSound: Bool {
         prefs.soundEnabled && prefs.volume > 0 && prefs.sound != .silent
     }
@@ -446,7 +439,7 @@ final class AppModel: ObservableObject {
     private func trackingFailed() {
         interactiveClickSound.cancel()
         tap.invalidate()
-        releasePresentationShortcuts()
+        presentationShortcuts = nil
         sound.stop()
         mode.setPointer(false)
         update(\.lastEnabled, false)

@@ -10,6 +10,7 @@ enum StudioLayoutSmoke {
         precondition(Set(ProcessInfo.processInfo.arguments).isSuperset(of: [
             "--acceptance-profile", "--presentation-acceptance", "--studio-acceptance"
         ]))
+        checkPresentationShortcuts()
         let releaseModel = AppModel()
         precondition(releaseModel.presentationAvailable && !releaseModel.isAcceptanceProfile && !releaseModel.isStudioAcceptance,
                      "A Release build must ignore Debug acceptance flags")
@@ -81,6 +82,41 @@ enum StudioLayoutSmoke {
             overlay.close()
         }
         print("Native Studio layout passed in light and dark, compact and wide, and both text sizes.")
+    }
+
+    private static func checkPresentationShortcuts() {
+        var held = Set<HotKeys.Action>()
+        var unavailable: HotKeys.Action?
+        func acquire(_ alternate: Shortcut = .pointerDefault) -> PresentationShortcuts? {
+            PresentationShortcuts(alternate: alternate, register: { _, action in
+                action != unavailable && held.insert(action).inserted
+            }, unregister: { held.remove($0) })
+        }
+
+        precondition(held.isEmpty)
+        unavailable = .presentation
+        precondition(acquire() == nil && held.isEmpty)
+        unavailable = .presentationAlternate
+        withExtendedLifetime(acquire()) { owner in
+            precondition(owner?.alternateUnavailable == true && held == [.presentation])
+        }
+        precondition(held.isEmpty)
+        unavailable = nil
+        withExtendedLifetime(acquire(.presentationDefault)) { owner in
+            precondition(owner?.alternateUnavailable == false && held == [.presentation])
+        }
+        precondition(held.isEmpty)
+        // Failed starts discard the local owner. Exit and tracking failure clear the retained one.
+        func tryStart(ready: Bool) -> PresentationShortcuts? {
+            let owner = acquire()
+            precondition(held == [.presentation, .presentationAlternate])
+            return ready ? owner : nil
+        }
+        precondition(tryStart(ready: false) == nil && held.isEmpty)
+        var active = tryStart(ready: true)
+        precondition(active != nil && held.count == 2)
+        active = nil
+        precondition(held.isEmpty)
     }
 
     @MainActor
