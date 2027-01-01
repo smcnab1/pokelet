@@ -66,7 +66,9 @@ enum StudioLayoutSmoke {
 
                 let animationPane = size(of: AnimationSettings(model: animations, wide: false),
                                          scheme: scheme, larger: larger, width: 508)
-                precondition(animationPane.width == 508, "Click-only duration overflowed compact Studio.")
+                // ImageRenderer can round a proposed width by a couple of floating-point steps.
+                precondition(abs(animationPane.width - 508) <= 2 * CGFloat(508).ulp,
+                             "Click-only duration changed compact Studio width to \(animationPane.width).")
 
                 let analytics = size(of: PrivacyAnalyticsSettings(analytics: releaseModel.analytics),
                                      scheme: scheme, larger: larger, width: 508)
