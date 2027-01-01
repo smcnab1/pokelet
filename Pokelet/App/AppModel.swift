@@ -60,11 +60,12 @@ final class AppModel: ObservableObject {
         let defaults = UserDefaults.standard
         #if POKELET_UPDATE_ACCEPTANCE
         let supportDirectory = "Pokelet Update Acceptance"
+        presentationAvailable = false
         #else
+        presentationAvailable = true
         let supportDirectory = "Pokelet"
         #endif
         isStudioAcceptance = false
-        presentationAvailable = false
         isAcceptanceProfile = false
         #endif
         analytics = UsageAnalytics(configuration: Self.analyticsConfiguration(), defaults: defaults)
@@ -110,7 +111,7 @@ final class AppModel: ObservableObject {
         cursor.onTrackingFailure = { [weak self] in self?.trackingFailed() }
         tap.onClick = { [weak self] point, secondary in self?.cursor.tap(at: point, secondary: secondary) }
         tap.onStop = { [weak self] reason in self?.endPresentation(reason) }
-        registerShortcuts()
+        registerPointerShortcut()
         refreshClickSoundAccessibility()
         refreshLoginStatus()
         mode.setPointer(!isStudioAcceptance && prefs.restoreEnabled && prefs.lastEnabled)
@@ -139,14 +140,23 @@ final class AppModel: ObservableObject {
     func startPresentation() {
         guard !mode.presentation, !suspended, presentationAvailable else { return }
         presentationMessage = nil
+        needsInputMonitoring = false
         refreshPermissionStatus()
         guard accessibilityGranted else {
             presentationMessage = "Grant Accessibility access in Presentation settings, then try again."
             return
         }
-        let shortcutReady = keys.contains(.presentation) || keys.register(.presentationDefault, for: .presentation)
-        guard shortcutReady else {
+        guard keys.register(.presentationDefault, for: .presentation) else {
             presentationMessage = "⌃⌥T is unavailable. Free that shortcut before starting Presentation Mode."
+            return
+        }
+
+        defer {
+            if !mode.presentation { releasePresentationShortcuts() }
+        }
+        if prefs.presentationShortcut != .presentationDefault,
+           !keys.register(prefs.presentationShortcut, for: .presentationAlternate) {
+            presentationMessage = "The alternate exit shortcut is unavailable. Change it in General settings."
             return
         }
 
@@ -159,7 +169,7 @@ final class AppModel: ObservableObject {
         }
 
         if !mode.showsPointer { prepareClickSound() }
-        let result = tap.start(shortcutReady: shortcutReady)
+        let result = tap.start(shortcutReady: keys.contains(.presentation))
         _ = mode.startPresentation(tapReady: result == .ready)
         applyInputState()
         switch result {
@@ -199,6 +209,7 @@ final class AppModel: ObservableObject {
     func endPresentation(_ reason: String?) {
         guard mode.presentation else { return }
         tap.stop()
+        releasePresentationShortcuts()
         mode.stopPresentation()
         presentationMessage = reason
         applyInputState()
@@ -274,14 +285,15 @@ final class AppModel: ObservableObject {
             update(\.pointerShortcut, shortcut)
             return
         }
-        let action: HotKeys.Action = presentation ? .presentationAlternate : .pointer
-        if presentation && shortcut == .presentationDefault {
-            guard keys.contains(.presentation) || keys.register(.presentationDefault, for: .presentation) else {
+        if presentation {
+            // Check availability without claiming a global shortcut while idle.
+            let action: HotKeys.Action = shortcut == .presentationDefault ? .presentation : .presentationAlternate
+            guard keys.register(shortcut, for: action) else {
                 shortcutMessage = "That shortcut is in use or reserved by macOS."
                 return
             }
-            keys.unregister(.presentationAlternate)
-        } else if !keys.register(shortcut, for: action) {
+            keys.unregister(action)
+        } else if !keys.register(shortcut, for: .pointer) {
             shortcutMessage = "That shortcut is in use or reserved by macOS."
             return
         }
@@ -344,7 +356,7 @@ final class AppModel: ObservableObject {
         store.reset()
         prefs = Preferences()
         keys.stop()
-        registerShortcuts()
+        registerPointerShortcut()
         audioMessage = nil
         presentationMessage = nil
         pointerMessage = nil
@@ -358,18 +370,15 @@ final class AppModel: ObservableObject {
         loginStatus = SMAppService.mainApp.status
     }
 
-    private func registerShortcuts() {
+    private func registerPointerShortcut() {
         guard !isStudioAcceptance else { return }
-        var failed: [String] = []
-        if !keys.register(prefs.pointerShortcut, for: .pointer) { failed.append(prefs.pointerShortcut.title) }
-        if presentationAvailable {
-            if !keys.register(.presentationDefault, for: .presentation) { failed.append(Shortcut.presentationDefault.title) }
-            if prefs.presentationShortcut != .presentationDefault,
-               !keys.register(prefs.presentationShortcut, for: .presentationAlternate) {
-                failed.append(prefs.presentationShortcut.title)
-            }
-        }
-        shortcutMessage = failed.isEmpty ? nil : "Unavailable shortcuts: " + failed.joined(separator: ", ")
+        shortcutMessage = keys.register(prefs.pointerShortcut, for: .pointer)
+            ? nil : "Unavailable shortcut: \(prefs.pointerShortcut.title)"
+    }
+
+    private func releasePresentationShortcuts() {
+        keys.unregister(.presentationAlternate)
+        keys.unregister(.presentation)
     }
 
     private var shouldPlayClickSound: Bool {
@@ -437,6 +446,7 @@ final class AppModel: ObservableObject {
     private func trackingFailed() {
         interactiveClickSound.cancel()
         tap.invalidate()
+        releasePresentationShortcuts()
         sound.stop()
         mode.setPointer(false)
         update(\.lastEnabled, false)

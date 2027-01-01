@@ -11,12 +11,16 @@ enum StudioLayoutSmoke {
             "--acceptance-profile", "--presentation-acceptance", "--studio-acceptance"
         ]))
         let releaseModel = AppModel()
-        precondition(!releaseModel.presentationAvailable && !releaseModel.isAcceptanceProfile && !releaseModel.isStudioAcceptance,
+        precondition(releaseModel.presentationAvailable && !releaseModel.isAcceptanceProfile && !releaseModel.isStudioAcceptance,
                      "A Release build must ignore Debug acceptance flags")
         precondition(!releaseModel.analytics.isAvailable, "Acceptance profiles must exclude analytics")
-        releaseModel.startPresentation()
+        // Never arm a real event tap on a trusted developer machine.
+        if !PresentationTap.accessibilityGranted {
+            releaseModel.startPresentation()
+            precondition(releaseModel.presentationMessage?.contains("Accessibility") == true)
+        }
         precondition(!releaseModel.mode.presentation && !releaseModel.mode.pointer)
-        print("Release ignored the Debug profiles and kept Presentation Mode disabled.")
+        print("Release ignored the Debug profiles and offered Presentation Mode without arming it.")
         let comparator = SUStandardVersionComparator.default
         precondition(comparator.compareVersion("10", toVersion: "9") == .orderedDescending)
         precondition(comparator.compareVersion("3", toVersion: "3") == .orderedSame)

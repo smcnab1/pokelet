@@ -4,6 +4,10 @@ This file records release changes. Published notes, downloads and verification d
 
 ## Unreleased
 
+### Added
+
+- Pause clicks in Presentation Mode while keeping pointer animations and keyboard controls. Press Escape or Control–Option–T to restore clicks.
+
 ## [v1.4.1] - 2026-12-31
 
 Build: 9

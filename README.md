@@ -71,6 +71,7 @@
 
 - **Four characters.** Choose from the pointing finger, cat paw, foam finger or comic arrow, then adjust the colour and size.
 - **Pointer options.** Use Companion or Click-only, try Presenter Arm, or replace the cursor within eligible areas of the active Studio window.
+- **Presentation Mode.** In stable builds from the next release after v1.4.1, open **Studio → Presentation** and request Accessibility access to pause clicks. Grant Input Monitoring only if prompted for Escape. Start explicitly each time. Press Escape or Control–Option–T, or click the menu bar indicator, to restore clicks. Ordinary pointer use needs neither permission.
 - **Playful interactions.** Customise click effects and add an optional sound in Pokelet Studio.
 - **Updates and version history.** See your installed version in Studio and read **What’s New** offline.
 - **Your Mac, your data.** Pokelet runs locally without an account. Optional usage sharing is off by default; see the [privacy policy](PRIVACY.md).
