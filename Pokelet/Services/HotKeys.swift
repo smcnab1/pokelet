@@ -5,7 +5,22 @@ import Foundation
 final class HotKeys {
     enum Action: UInt32, CaseIterable { case pointer = 1, presentation, presentationAlternate }
     private static let signature: OSType = 0x504B4C54 // PKLT
-    private var registered: [Action: (Shortcut, EventHotKeyRef)] = [:]
+    private var registered: [Action: (shortcut: Shortcut, ref: EventHotKeyRef, delivery: Delivery)] = [:]
+    private var nextID: UInt32 = 0
+
+    // Only the active registration keeps this delivery token alive.
+    final class Delivery {
+        let id: UInt32
+        init(id: UInt32) { self.id = id }
+
+        func pending(_ fire: @escaping () -> Void) -> () -> Void {
+            { [weak self] in
+                guard self != nil else { return }
+                fire()
+            }
+        }
+    }
+
     private var handler: EventHandlerRef?
     private var pressed: Set<Action> = []
     var onFire: ((Action) -> Void)?
@@ -14,21 +29,22 @@ final class HotKeys {
 
     @discardableResult
     func register(_ shortcut: Shortcut, for action: Action) -> Bool {
-        if registered[action]?.0 == shortcut { return true }
+        if registered[action]?.shortcut == shortcut { return true }
         guard installHandler() else { return false }
         var reference: EventHotKeyRef?
-        let id = EventHotKeyID(signature: Self.signature, id: action.rawValue)
+        nextID &+= 1
+        let id = EventHotKeyID(signature: Self.signature, id: nextID)
         let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, id,
                                          GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &reference)
         guard status == noErr, let reference else { return false }
         unregister(action)
-        registered[action] = (shortcut, reference)
+        registered[action] = (shortcut, reference, Delivery(id: nextID))
         return true
     }
 
     func unregister(_ action: Action) {
         pressed.remove(action)
-        if let (_, ref) = registered.removeValue(forKey: action) { UnregisterEventHotKey(ref) }
+        if let old = registered.removeValue(forKey: action) { UnregisterEventHotKey(old.ref) }
     }
 
     func clearPressedKeys() { pressed.removeAll() }
@@ -50,17 +66,17 @@ final class HotKeys {
             let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                            EventParamType(typeEventHotKeyID), nil,
                                            MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard status == noErr, id.signature == HotKeys.signature,
-                  let action = Action(rawValue: id.id) else { return OSStatus(eventNotHandledErr) }
+            guard status == noErr, id.signature == HotKeys.signature else { return OSStatus(eventNotHandledErr) }
             let keys = Unmanaged<HotKeys>.fromOpaque(context).takeUnretainedValue()
+            guard let (action, registration) = keys.registered.first(where: { $0.value.delivery.id == id.id }) else {
+                return OSStatus(eventNotHandledErr)
+            }
             if GetEventKind(event) == UInt32(kEventHotKeyReleased) {
                 keys.pressed.remove(action)
             } else if keys.pressed.insert(action).inserted {
                 // Keep menu tracking and lifecycle changes out of the Carbon callback.
-                DispatchQueue.main.async { [weak keys] in
-                    guard let keys, keys.contains(action) else { return }
-                    keys.onFire?(action)
-                }
+                let deliver = registration.delivery.pending { [weak keys] in keys?.onFire?(action) }
+                DispatchQueue.main.async { deliver() }
             }
             return noErr
         }

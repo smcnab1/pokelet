@@ -84,39 +84,54 @@ enum StudioLayoutSmoke {
         print("Native Studio layout passed in light and dark, compact and wide, and both text sizes.")
     }
 
+    @MainActor
     private static func checkPresentationShortcuts() {
+        var fired = 0
+        var registration = HotKeys.Delivery(id: 1)
+        let stale = registration.pending { fired += 1 }
+        registration = HotKeys.Delivery(id: 2)
+        stale()
+        precondition(fired == 0)
+        withExtendedLifetime(registration) { $0.pending { fired += 1 }() }
+        precondition(fired == 1)
+
+        let model = AppModel()
         var held = Set<HotKeys.Action>()
         var unavailable: HotKeys.Action?
-        func acquire(_ alternate: Shortcut = .pointerDefault) -> PresentationShortcuts? {
-            PresentationShortcuts(alternate: alternate, register: { _, action in
+        var attempts = 0
+        func begin(_ result: PresentationTap.StartResult?, alternate: Shortcut = .pointerDefault) {
+            model.beginPresentation(alternate: alternate, register: { _, action in
                 action != unavailable && held.insert(action).inserted
-            }, unregister: { held.remove($0) })
+            }, unregister: { held.remove($0) }, startTap: {
+                attempts += 1
+                precondition(held.contains(.presentation))
+                return result
+            })
         }
 
-        precondition(held.isEmpty)
         unavailable = .presentation
-        precondition(acquire() == nil && held.isEmpty)
+        begin(.ready)
+        precondition(attempts == 0 && !model.mode.presentation && held.isEmpty)
         unavailable = .presentationAlternate
-        withExtendedLifetime(acquire()) { owner in
-            precondition(owner?.alternateUnavailable == true && held == [.presentation])
-        }
-        precondition(held.isEmpty)
+        begin(.ready)
+        precondition(model.mode.presentation && held == [.presentation])
+        precondition(model.presentationMessage?.contains("Alternate") == true)
+        model.endPresentation(nil)
+        precondition(!model.mode.presentation && held.isEmpty)
         unavailable = nil
-        withExtendedLifetime(acquire(.presentationDefault)) { owner in
-            precondition(owner?.alternateUnavailable == false && held == [.presentation])
+        for failure: PresentationTap.StartResult? in [nil, .unavailable, .mouseButtonsHeld,
+                                                      .accessibilityRequired, .inputMonitoringRequired] {
+            begin(failure)
+            precondition(!model.mode.presentation && held.isEmpty)
         }
+        begin(.ready, alternate: .presentationDefault)
+        precondition(model.mode.presentation && held == [.presentation])
+        model.endPresentation(nil)
         precondition(held.isEmpty)
-        // Failed starts discard the local owner. Exit and tracking failure clear the retained one.
-        func tryStart(ready: Bool) -> PresentationShortcuts? {
-            let owner = acquire()
-            precondition(held == [.presentation, .presentationAlternate])
-            return ready ? owner : nil
-        }
-        precondition(tryStart(ready: false) == nil && held.isEmpty)
-        var active = tryStart(ready: true)
-        precondition(active != nil && held.count == 2)
-        active = nil
-        precondition(held.isEmpty)
+        begin(.ready)
+        precondition(model.mode.presentation && held == [.presentation, .presentationAlternate])
+        model.trackingFailed()
+        precondition(!model.mode.presentation && held.isEmpty)
     }
 
     @MainActor

@@ -148,24 +148,31 @@ final class AppModel: ObservableObject {
             presentationMessage = "Grant Accessibility access in Presentation settings, then try again."
             return
         }
-        guard let shortcuts = PresentationShortcuts(alternate: prefs.presentationShortcut,
-                                                   register: keys.register, unregister: keys.unregister) else {
+        beginPresentation(alternate: prefs.presentationShortcut, register: keys.register,
+                          unregister: keys.unregister) {
+            // Never arm a tap unless we can first show the character.
+            cursor.apply(prefs, presentation: true)
+            guard cursor.start() else { return nil }
+            if !mode.showsPointer { prepareClickSound() }
+            return tap.start(shortcutReady: keys.contains(.presentation))
+        }
+        applyInputState()
+        refreshPermissionStatus()
+    }
+
+    func beginPresentation(alternate: Shortcut, register: (Shortcut, HotKeys.Action) -> Bool,
+                           unregister: @escaping (HotKeys.Action) -> Void,
+                           startTap: () -> PresentationTap.StartResult?) {
+        guard !mode.presentation, !suspended, presentationAvailable else { return }
+        guard let shortcuts = PresentationShortcuts(alternate: alternate, register: register, unregister: unregister) else {
             presentationMessage = "⌃⌥T is unavailable. Free that shortcut before starting Presentation Mode."
             return
         }
-
-        // Never arm a tap unless we can first show the character.
-        cursor.apply(prefs, presentation: true)
-        guard cursor.start() else {
-            applyInputState()
+        guard let result = startTap() else {
             presentationMessage = "Presentation Mode needs a working onscreen pointer."
             return
         }
-
-        if !mode.showsPointer { prepareClickSound() }
-        let result = tap.start(shortcutReady: keys.contains(.presentation))
         _ = mode.startPresentation(tapReady: result == .ready)
-        applyInputState()
         switch result {
         case .ready:
             guard mode.presentation else { return }
@@ -183,7 +190,6 @@ final class AppModel: ObservableObject {
         case .unavailable:
             presentationMessage = "The input tap or Escape shortcut is unavailable. Try again outside secure text entry."
         }
-        refreshPermissionStatus()
     }
 
     func refreshPermissionStatus() {
@@ -436,7 +442,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func trackingFailed() {
+    func trackingFailed() {
         interactiveClickSound.cancel()
         tap.invalidate()
         presentationShortcuts = nil
