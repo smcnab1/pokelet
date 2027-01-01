@@ -26,7 +26,7 @@
     <section aria-labelledby="local">
       <h2 id="local">What stays on your Mac</h2>
       <p>Pointer effects use mouse events in memory. Your preferences, shortcut and imported sounds stay on your Mac. Reset Settings removes the imported copy. macOS manages launch at login. Pokelet does not collect screen contents.</p>
-      <p>Ordinary pointer use needs no Accessibility or Input Monitoring permission. Interactive click sounds can use existing Accessibility access to check a control’s role and available actions. Pokelet discards the result after the click. Experimental Debug presentation sessions also observe gestures and Escape locally.</p>
+      <p>Ordinary pointer use needs no Accessibility or Input Monitoring permission. Interactive click sounds can use existing Accessibility access to check a control’s role and available actions. Pokelet discards the result after the click. Optional Presentation Mode uses Accessibility to pause mouse clicks. It checks key-down events locally for Escape and may also need Input Monitoring. It does not record or send keystrokes.</p>
     </section>
     <section aria-labelledby="usage">
       <h2 id="usage">Optional usage statistics</h2>

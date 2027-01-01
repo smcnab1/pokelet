@@ -245,7 +245,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc private func togglePointer() { model.togglePointer() }
     @objc private func toggleSound() { model.update(\.soundEnabled, !model.prefs.soundEnabled) }
-    @objc private func startPresentation() { model.startPresentation() }
+    @objc private func startPresentation() {
+        model.startPresentation()
+        if !model.mode.presentation { openPresentationSettings() }
+    }
     @objc private func endPresentation() { model.endPresentation(nil) }
     @objc private func changeStyle(_ sender: NSMenuItem) { model.update(\.style, PointerStyle.allCases[sender.tag]) }
     @objc private func changeIntensity(_ sender: NSMenuItem) { model.update(\.intensity, Intensity.allCases[sender.tag]) }

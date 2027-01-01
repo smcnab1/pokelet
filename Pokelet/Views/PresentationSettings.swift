@@ -48,6 +48,10 @@ struct PresentationSettings: View {
             if model.presentationAvailable {
                 Divider()
                 StudioSection("Permissions") {
+                    if !model.accessibilityGranted || (model.needsInputMonitoring && !model.inputMonitoringGranted) {
+                        StudioNote("Allow Pokelet in System Settings → Privacy & Security, then try again. " +
+                                   "If macOS asks, quit and reopen Pokelet. Until then, clicks work normally.")
+                    }
                     LabeledContent("Accessibility", value: model.accessibilityGranted ? "Granted" : "Required")
                     if !model.accessibilityGranted {
                         Button("Request Accessibility Access") { model.requestAccessibility() }
