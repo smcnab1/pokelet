@@ -31,7 +31,9 @@ export function selectDownload(data) {
 function selectPublished(releases) {
   const published = releases.flatMap((release) => {
     const time = typeof release.published_at === "string" ? Date.parse(release.published_at) : NaN;
-    return release.draft === false && Number.isFinite(time) ? [{ release, time, order: Number(release.id) || 0 }] : [];
+    if (release.draft !== false || typeof release.prerelease !== "boolean" || !Number.isFinite(time)) return [];
+    const order = typeof release.id === "number" && Number.isSafeInteger(release.id) ? release.id : 0;
+    return [{ release, time, order }];
   }).sort((a, b) => b.time - a.time || b.order - a.order);
   const newest = (published.find(({ release }) => release.prerelease === false) ?? published[0])?.release;
 
