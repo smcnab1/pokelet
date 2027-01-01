@@ -149,7 +149,7 @@ async function desktop(browser) {
     await page.mouse.down();
     await page.mouse.move(copyBox.x + 174, copyBox.y + 12, { steps: 8 });
     await page.mouse.up();
-    assert.match(await page.evaluate(() => String(getSelection())), /Four animated/);
+    assert.match(await page.evaluate(() => String(getSelection())), /^Try four free /);
     await page.evaluate(() => getSelection().removeAllRanges());
 
     const download = page.locator(".hero a[data-download]");
@@ -296,7 +296,7 @@ async function downloads(browser) {
       if (failure === "timeout") await page.clock.fastForward(5_100);
       await waitForDownload(page, listing);
       assert.equal(await notes.getAttribute("href"), listing);
-      assert.equal(await page.locator(".hero .download-label").textContent(), "Get Pokelet");
+      assert.equal(await page.locator(".hero .download-label").textContent(), "View Mac downloads");
 
       state = "beta";
       await page.clock.fastForward(60_100);
