@@ -18,8 +18,10 @@ Continue only if the expected installer reports `OK`. A missing file or mismatch
 
 For a release providing a detached Minisign signature, download its matching `.minisig` file into the same folder. Do not skip a missing or failed signature when the release promises one. Older checksum-only releases cannot provide this authentication.
 
+We rotated the DMG signing key for 1.5.0 because the previous private key was lost. Check the new key ID `3129EFA390B4660E` against a trusted source. The separate Sparkle update key is unchanged.
+
 1. Install [Minisign](https://jedisct1.github.io/minisign/), for example with `brew install minisign` if you already use Homebrew.
-2. Download the [current key](../security/pokelet-minisign.pub) for 1.4.1 onwards or the [previous key](../security/pokelet-minisign-pre-1.4.1.pub) for 1.4.0 and earlier using **Download raw file**. Use Minisign 2.x for 1.4.1 onwards. Save the selected key as `pokelet-minisign.pub`. Prefer a previously trusted copy and investigate any unexpected change; obtaining both key and installer from a compromised source would not establish trust.
+2. Download the [current key](../security/pokelet-minisign.pub) for 1.5.0 onwards, the [1.4.1 key](../security/pokelet-minisign-1.4.1.pub) for that version or the [earlier key](../security/pokelet-minisign-pre-1.4.1.pub) for 1.4.0 and earlier using **Download raw file**. Use Minisign 2.x for 1.4.1 onwards. Save the selected key as `pokelet-minisign.pub`. Prefer a previously trusted copy and investigate any unexpected change; obtaining both key and installer from a compromised source would not establish trust.
 3. In the same Terminal session, with `dmg` set as above and the key saved as `pokelet-minisign.pub`, run:
 
    ```sh

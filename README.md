@@ -85,12 +85,12 @@
 
 The unnotarised DMG contains an ad hoc-signed app. If Gatekeeper can’t verify the developer and you trust the verified download, choose **System Settings → Privacy & Security → Open Anyway**, then **Open**. Stop if macOS reports damage or malware. [Apple’s guidance](https://support.apple.com/en-gb/102445)
 
-We rotated the [Minisign key](security/pokelet-minisign.pub) for 1.4.1. Use the [previous key](security/pokelet-minisign-pre-1.4.1.pub) to verify 1.4.0 and earlier.
+Use the [current Minisign key](security/pokelet-minisign.pub) from 1.5.0. We lost the private key for 1.4.1. Use the [archived public key](security/pokelet-minisign-1.4.1.pub) for 1.4.1 and the [earlier key](security/pokelet-minisign-pre-1.4.1.pub) to verify 1.4.0 and earlier.
 
-For 1.4.1 onwards, use Minisign 2.x and specify the `.minisig` file with `-x`. Save the trusted key as `pokelet-minisign.pub` alongside the DMG and signature. For 1.4.1, run this in that folder.
+For 1.4.1 onwards, use Minisign 2.x and specify the `.minisig` file with `-x`. Save the trusted key as `pokelet-minisign.pub` alongside the DMG and signature. For 1.5.0, run this in that folder.
 
 ```sh
-dmg=Pokelet-1.4.1-unnotarised.dmg
+dmg=Pokelet-1.5.0-unnotarised.dmg
 minisign -Vm "$dmg" -p pokelet-minisign.pub -x "$dmg.minisig"
 ```
 
